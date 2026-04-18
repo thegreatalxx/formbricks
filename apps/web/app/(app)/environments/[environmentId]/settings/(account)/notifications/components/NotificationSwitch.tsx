@@ -32,7 +32,7 @@ export const NotificationSwitch = ({
       ? !notificationSettings.unsubscribedOrganizationIds?.includes(surveyOrProjectOrOrganizationId)
       : notificationSettings[notificationType]?.[surveyOrProjectOrOrganizationId] === true;
 
-  const handleSwitchChange = async () => {
+  const handleSwitchChange = async (showSuccessToast = true) => {
     setIsLoading(true);
 
     let updatedNotificationSettings = { ...notificationSettings };
@@ -60,17 +60,22 @@ export const NotificationSwitch = ({
       notificationSettings: updatedNotificationSettings,
     });
     if (updatedNotificationSettingsActionResponse?.data) {
-      toast.success(t("environments.settings.notifications.notification_settings_updated"), {
-        id: "notification-switch",
-      });
+      if (showSuccessToast) {
+        toast.success(t("environments.settings.notifications.notification_settings_updated"), {
+          id: "notification-switch",
+        });
+      }
       router.refresh();
+      setIsLoading(false);
+      return true;
     } else {
       const errorMessage = getFormattedErrorMessage(updatedNotificationSettingsActionResponse);
       toast.error(errorMessage, {
         id: "notification-switch",
       });
+      setIsLoading(false);
+      return false;
     }
-    setIsLoading(false);
   };
 
   useEffect(() => {
@@ -82,29 +87,37 @@ export const NotificationSwitch = ({
       switch (notificationType) {
         case "alert":
           if (notificationSettings[notificationType]?.[surveyOrProjectOrOrganizationId] === true) {
-            handleSwitchChange();
-            toast.success(
-              t(
-                "environments.settings.notifications.you_will_not_receive_any_more_emails_for_responses_on_this_survey"
-              ),
-              {
-                id: "notification-switch",
+            void (async () => {
+              const success = await handleSwitchChange(false);
+              if (success) {
+                toast.success(
+                  t(
+                    "environments.settings.notifications.you_will_not_receive_any_more_emails_for_responses_on_this_survey"
+                  ),
+                  {
+                    id: "notification-switch",
+                  }
+                );
               }
-            );
+            })();
           }
           break;
 
         case "unsubscribedOrganizationIds":
           if (!notificationSettings.unsubscribedOrganizationIds?.includes(surveyOrProjectOrOrganizationId)) {
-            handleSwitchChange();
-            toast.success(
-              t(
-                "environments.settings.notifications.you_will_not_be_auto_subscribed_to_this_organizations_surveys_anymore"
-              ),
-              {
-                id: "notification-switch",
+            void (async () => {
+              const success = await handleSwitchChange(false);
+              if (success) {
+                toast.success(
+                  t(
+                    "environments.settings.notifications.you_will_not_be_auto_subscribed_to_this_organizations_surveys_anymore"
+                  ),
+                  {
+                    id: "notification-switch",
+                  }
+                );
               }
-            );
+            })();
           }
           break;
 
